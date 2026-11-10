@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  /* 1. Colors live in variables so they are easy to change in one place */
+  :root {
+    color-scheme: light;
+    --page: #E4E7E1;
+    --shell: #1F4E4A;
+    --shell-edge: #143633;
+    --shadow: rgba(20, 40, 38, .35);
+    --lcd: #C7D3B2;
+    --lcd-ink: #17261B;
+    --lcd-ghost: #B4C29E;
+    --num: #F1EEE4;   --num-edge: #B7B3A3;  --num-ink: #1B2927;
+    --fn: #A9C4BE;    --fn-edge: #6F8F89;   --fn-ink: #0F2523;
+    --op: #E8963A;    --op-edge: #A8621A;   --op-ink: #2A1606;
+    --eq: #C94A30;    --eq-edge: #8A2B18;   --eq-ink: #FFFFFF;
+    --focus: #F6D365;
+
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #121816; --shell: #17403C; --shell-edge: #0C2623; --shadow: rgba(0, 0, 0, .6);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #121816; --shell: #17403C; --shell-edge: #0C2623; --shadow: rgba(0, 0, 0, .6);
+  }
+
+  /* 2. Page layout: center the calculator */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0;
+    min-height: 100%;
+    display: flex;
+    padding: 1.5rem 1rem;
+    background: var(--page);
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  /* 3. The calculator body */
+  .calculator {
+    margin: auto;
+    width: min(100%, 340px);
+    padding: 1.25rem;
+    background: var(--shell);
+    border-radius: 28px;
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, .14),
+      0 3px 0 var(--shell-edge),
+      0 28px 40px -14px var(--shadow);
+  }
+
+  /* 4. The LCD screen */
+  .screen {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: .15rem;
+    margin-bottom: 1.25rem;
+    padding: .75rem 1rem .9rem;
+    background: var(--lcd);
+    color: var(--lcd-ink);
+    border-radius: 12px;
+    box-shadow: inset 0 3px 6px rgba(0, 0, 0, .28);
+    font-family: "Share Tech Mono", ui-monospace, "Courier New", monospace;
+  }
+  .expression { font-size: 1.05rem; opacity: .7; }
+  .value {
+    position: relative;
+    isolation: isolate;
+    font-size: 3rem;
+    line-height: 1.1;
+  }
+  /* faint "unlit" digits behind the real number, like an old LCD */
+  .value::before {
+    content: "88888888";
+    position: absolute;
+    right: 0;
+    z-index: -1;
+    color: var(--lcd-ghost);
+  }
+
+  /* 5. The keys: a grid with 4 equal columns */
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: .85rem .75rem;
+  }
+  .key {
+    height: 3.75rem;
+    border: 0;
+    border-radius: 14px;
+    font: 700 1.4rem/1 "DM Sans", system-ui, sans-serif;
+    cursor: pointer;
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, .35),
+      0 5px 0 var(--edge),
+      0 8px 10px -2px rgba(0, 0, 0, .35);
+    transition: transform .06s ease, box-shadow .06s ease;
+  }
+  /* pressed state: the key sinks down */
+  .key:active {
+    transform: translateY(4px);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, .25),
+      0 1px 0 var(--edge),
+      0 2px 3px rgba(0, 0, 0, .3);
+  }
+  .key:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+  .num { --bg: var(--num); --edge: var(--num-edge); --ink: var(--num-ink); }
+  .fn  { --bg: var(--fn);  --edge: var(--fn-edge);  --ink: var(--fn-ink); font-size: 1.15rem; }
+  .op  { --bg: var(--op);  --edge: var(--op-edge);  --ink: var(--op-ink); font-size: 1.6rem; }
+  .eq  { --bg: var(--eq);  --edge: var(--eq-edge);  --ink: var(--eq-ink); font-size: 1.6rem; }
+  .zero { grid-column: span 2; text-align: left; padding-left: 1.6rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .key { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="calculator">
+    <div class="screen" aria-live="polite" aria-atomic="true">
+      <span class="expression">1 + 1</span>
+      <span class="value">3</span>
+    </div>
+
+    <div class="keys">
+      <button type="button" class="key fn" data-action="clear" aria-label="All clear">AC</button>
+      <button type="button" class="key fn" data-action="sign" aria-label="Toggle plus or minus">±</button>
+      <button type="button" class="key fn" data-action="percent" aria-label="Percent">%</button>
+      <button type="button" class="key op" data-action="operator" data-value="/" aria-label="Divide">÷</button>
+
+      <button type="button" class="key num" data-action="digit" data-value="7">7</button>
+      <button type="button" class="key num" data-action="digit" data-value="8">8</button>
+      <button type="button" class="key num" data-action="digit" data-value="9">9</button>
+      <button type="button" class="key op" data-action="operator" data-value="*" aria-label="Multiply">×</button>
+
+      <button type="button" class="key num" data-action="digit" data-value="4">4</button>
+      <button type="button" class="key num" data-action="digit" data-value="5">5</button>
+      <button type="button" class="key num" data-action="digit" data-value="6">6</button>
+      <button type="button" class="key op" data-action="operator" data-value="-" aria-label="Subtract">−</button>
+
+      <button type="button" class="key num" data-action="digit" data-value="1">1</button>
+      <button type="button" class="key num" data-action="digit" data-value="2">2</button>
+      <button type="button" class="key num" data-action="digit" data-value="3">3</button>
+      <button type="button" class="key op" data-action="operator" data-value="+" aria-label="Add">+</button>
+
+      <button type="button" class="key num zero" data-action="digit" data-value="0">0</button>
+      <button type="button" class="key num" data-action="decimal" aria-label="Decimal point">.</button>
+      <button type="button" class="key eq" data-action="equals" aria-label="Equals">=</button>
+    </div>
+  </main>
+  <script src="script.js" defer></script>
+</body>
+</html>
